@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TOEIC Study Hub</title><link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+<header><div class="wrap"><div class="brand">🎓 TOEIC Study Hub</div><h1>TOEICを、みんなで学ぼう。</h1><p>Listening・Writingの問題を投稿して、学習仲間と共有しよう。</p><div class="stats"><div><b id="listenCount">—</b><span>Listening</span></div><div><b id="writeCount">—</b><span>Writing</span></div><div><b id="totalCount">—</b><span>公開問題</span></div></div></div></header>
+<main class="wrap">
+<nav><button class="active" data-tab="browse">問題を探す</button><button data-tab="post">問題を投稿</button></nav>
+<section id="browse" class="panel">
+<div class="toolbar"><input id="search" placeholder="問題文・キーワードで検索"><select id="filterType"><option value="">すべての種別</option><option>Listening</option><option>Writing</option></select><select id="filterPart"><option value="">すべてのPart</option><option>Part 1</option><option>Part 2</option><option>Part 3</option><option>Part 4</option><option>意見文作成</option><option>英文作成・表現練習</option><option>要約・文章作成</option></select></div>
+<div id="problemList" class="problem-list"><p class="muted">問題を読み込んでいます…</p></div>
+</section>
+<section id="post" class="panel hidden">
+<h2>新しい問題を投稿</h2><form id="postForm">
+<label>問題の種別<select id="type" required><option>Listening</option><option>Writing</option></select></label>
+<label>Part・カテゴリー<select id="part" required></select></label>
+<label>問題文<textarea id="question" required rows="4" placeholder="問題文を入力してください"></textarea></label>
+<div id="listeningFields"><label>選択肢（1行に1つ）<textarea id="choices" rows="4" placeholder="A. ...&#10;B. ...&#10;C. ...&#10;D. ..."></textarea></label><label>正解<select id="answer"><option>A</option><option>B</option><option>C</option><option>D</option></select></label><label>音声ファイル（MP3等・任意）<input id="audio" type="file" accept="audio/*"></label></div>
+<div id="writingFields" class="hidden"><label>模範解答<textarea id="modelAnswer" rows="4"></textarea></label></div>
+<label>解説（任意）<textarea id="explanation" rows="3"></textarea></label>
+<label>投稿者名（任意）<input id="author" maxlength="40" placeholder="ゲスト"></label>
+<button class="primary" type="submit">投稿する</button><p id="formMessage" class="message"></p>
+</form></section>
+<footer>TOEIC Study Hub · 投稿内容は公開されます。個人情報や著作権を侵害する内容を投稿しないでください。</footer>
+</main><script src="app.js"></script>
+</body></html>

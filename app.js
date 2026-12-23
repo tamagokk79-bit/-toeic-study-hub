@@ -1,0 +1,23 @@
+// Supabase project settings: paste values from your Supabase project.
+const SUPABASE_URL = "https://eeihamhtjvfvzctewvhl.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_HytP9QWQdvvhtAvqquZbDg_aH7ZnyYt";
+const configured = SUPABASE_URL.startsWith("https://") && !SUPABASE_URL.includes("YOUR_") && !SUPABASE_ANON_KEY.includes("YOUR_");
+const db = configured ? window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY) : null;
+const $ = id => document.getElementById(id);
+let problems=[];
+const categories={Listening:["Part 1","Part 2","Part 3","Part 4"],Writing:["意見文作成","英文作成・表現練習","要約・文章作成"]};
+function setParts(){const type=$("type").value;$("part").innerHTML=categories[type].map(x=>`<option>${x}</option>`).join("");$("listeningFields").classList.toggle("hidden",type!=="Listening");$("writingFields").classList.toggle("hidden",type!=="Writing")}
+$("type").addEventListener("change",setParts);setParts();
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));b.classList.add("active");$("browse").classList.toggle("hidden",b.dataset.tab!=="browse");$("post").classList.toggle("hidden",b.dataset.tab!=="post")});
+function esc(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function render(){const term=$("search").value.toLowerCase(),type=$("filterType").value,part=$("filterPart").value;const rows=problems.filter(p=>(!type||p.type===type)&&(!part||p.part===part)&&(`${p.question} ${p.part}`).toLowerCase().includes(term));$("problemList").innerHTML=rows.length?rows.map(p=>`<article class="problem"><div class="meta"><span class="tag ${p.type==="Writing"?"writing":""}">${esc(p.type)}</span><span class="small">${esc(p.part)} · ${esc(p.author||"ゲスト")}</span></div><h3>${esc(p.question)}</h3>${p.choices?`<div class="choices">${esc(p.choices)}</div>`:""}${p.audio_url?`<audio controls src="${esc(p.audio_url)}"></audio>`:""}<button onclick="toggleAnswer('${p.id}')">解答・解説を見る</button><div id="ans-${p.id}" class="answer hidden"><b>解答・模範解答</b><p>${esc(p.answer||"未登録")}</p><b>解説</b><p>${esc(p.explanation||"解説なし")}</p></div></article>`).join(""):'<p class="muted">該当する問題はありません。</p>';$("listenCount").textContent=problems.filter(p=>p.type==="Listening").length;$("writeCount").textContent=problems.filter(p=>p.type==="Writing").length;$("totalCount").textContent=problems.length}
+window.toggleAnswer=id=>{const el=$("ans-"+id);el.classList.toggle("hidden")};
+["search","filterType","filterPart"].forEach(id=>$(id).addEventListener("input",render));
+async function load(){if(!db){problems=[{id:"demo1",type:"Listening",part:"Part 2",question:"How often do you visit the office?",choices:"A. Every Monday.\\nB. In the office.\\nC. About ten people.",answer:"A. Every Monday.",explanation:"How often は頻度を尋ねる表現です。",author:"サンプル"},{id:"demo2",type:"Writing",part:"意見文作成",question:"Do you think working from home is more productive than working in an office?",answer:"Working from home can improve productivity because employees can save commuting time.",explanation:"意見と理由を明確に述べましょう。",author:"サンプル"}];$("formMessage").textContent="Supabase未設定のため、現在はサンプル表示です。";render();return}
+const {data,error}=await db.from("problems").select("*").order("created_at",{ascending:false});if(error){$("problemList").textContent="読み込みエラー："+error.message;return}problems=data||[];render()}
+$("postForm").addEventListener("submit",async e=>{e.preventDefault();if(!db){$("formMessage").textContent="公開投稿にはSupabaseの設定が必要です。READMEの手順を完了してください。";return}
+const type=$("type").value;let audio_url=null;const file=$("audio").files[0];if(type==="Listening"&&file){const ext=file.name.split(".").pop().toLowerCase(),path=`${crypto.randomUUID()}.${ext}`;const up=await db.storage.from("audio").upload(path,file,{upsert:false});if(up.error){$("formMessage").textContent="音声アップロード失敗："+up.error.message;return}audio_url=db.storage.from("audio").getPublicUrl(path).data.publicUrl}
+const payload={type,part:$("part").value,question:$("question").value.trim(),choices:type==="Listening"?$("choices").value.trim():null,answer:type==="Listening"?$("answer").value:$("modelAnswer").value.trim(),explanation:$("explanation").value.trim(),audio_url,author:$("author").value.trim()||"ゲスト"};
+const {error}=await db.from("problems").insert(payload);if(error){$("formMessage").textContent="投稿できませんでした："+error.message;return}
+$("postForm").reset();setParts();$("formMessage").textContent="投稿しました！";await load();document.querySelector('[data-tab="browse"]').click()});
+load();
